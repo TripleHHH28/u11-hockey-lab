@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Hockey Lab" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230b1526'/%3E%3Crect x='14' y='14' width='152' height='152' rx='30' fill='%231d4ed8'/%3E%3Ctext x='90' y='112' text-anchor='middle' font-family='Arial,sans-serif' font-size='74' font-weight='900' fill='%23ffffff'%3E%2311%3C/text%3E%3C/svg%3E" />
-  <title>Jackson's U11 Hockey Lab (V5.0)</title>
+  <title>Jackson's U11 Hockey Lab (V5.1)</title>
   <style>
     /* =========================================================================
        CORE VARIABLES & RESET (iOS 15.8.8 / Safari 15 Compatible — No :has())
@@ -707,6 +707,48 @@
       font-size: 12px;
       resize: vertical;
     }
+
+    /* V5.1 Additions: 7-Day Streak Calendar, Ref Signal Box & Sound Toggle */
+    .streak-cal {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .streak-day {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 4px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .streak-day.active {
+      background: var(--green-bg);
+      border-color: var(--green);
+      color: var(--green-text);
+    }
+
+    .streak-day.today {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.45);
+    }
+
+    .ref-signal-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #0b1526;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
   </style>
 </head>
 <body>
@@ -719,7 +761,7 @@
       <div>
         <h1>
           Jackson's U11 Hockey Lab
-          <span class="badge-v4">V5.0 • 145+ Drills</span>
+          <span class="badge-v4">V5.1 • 145+ Drills</span>
           <span class="badge-canada">Hockey Canada U11 • ON</span>
         </h1>
         <div class="brand-sub">Interactive Hockey IQ, Positioning, Off-Puck Awareness &amp; Rules Trainer</div>
@@ -730,6 +772,7 @@
       <div class="stat-pill"><span>⚡</span><span id="hdrXP" class="val-sky">0 XP</span></div>
       <div class="stat-pill"><span>🔥</span><span id="hdrStreak" class="val-green">0 Streak</span></div>
       <div class="stat-pill"><span>🏅</span><span id="hdrBadges" class="val-gold">0/12</span></div>
+      <button class="btn btn-outline btn-sm" id="btnSoundToggle" style="min-height:36px; padding:4px 10px;" title="Toggle Sound Effects">🔊 SFX</button>
     </div>
   </header>
 
@@ -810,21 +853,38 @@
       </div>
       <div id="trophyGrid" class="trophy-grid"></div>
     </div>
+
+    <!-- V5.1 7-DAY PRACTICE STREAK CALENDAR -->
+    <div class="card">
+      <div class="card-title">
+        <span>📅 7-Day Practice Streak</span>
+        <span class="pill pill-green" id="streakDaysPill">0 / 7 Days Active</span>
+      </div>
+      <div id="streakCalendar" class="streak-cal"></div>
+    </div>
   </section>
 
   <!-- =====================================================================
-       2. INTERACTIVE HOCKEY IQ SIMULATOR (32 ANIMATED SCENARIOS)
+       2. INTERACTIVE HOCKEY IQ SIMULATOR (32 SCENARIOS)
        ===================================================================== -->
   <section id="view-simulator" class="view-section">
-    <div class="card" style="padding:12px 16px;">
-      <div class="coach-banner" id="simCoachBanner">
-        <span>📋 <strong>Coach's System:</strong> <span id="simCoachSysText">2-1-2 Forecheck • Box + 1 Defense</span></span>
-        <button class="btn btn-outline btn-sm" style="min-height:32px; padding:4px 10px;" onclick="switchView('parent')">⚙ Change System</button>
+    <div class="card">
+      <div class="card-title">
+        <span>🏒 Interactive Hockey IQ Simulator</span>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" id="simHouseToggleBtn">🏠 Slot Overlay: OFF</button>
+          <button class="btn btn-outline btn-sm" id="simPrevBtn">← Prev</button>
+          <button class="btn btn-primary btn-sm" id="simNextBtn">Next →</button>
+        </div>
       </div>
+
+      <div class="coach-banner">
+        <span>📋 <strong>Coach's System Active:</strong> <span id="simCoachSysText">2-1-2 Forecheck • Box + 1 Defense</span></span>
+        <button class="btn btn-outline btn-sm" style="min-height:32px; padding:4px 10px;" onclick="switchView('parent')">Change in Parent Dashboard</button>
+      </div>
+
       <div class="filter-row" id="simCatFilters">
         <button class="filter-pill active" data-cat="All">All (32)</button>
-        <button class="filter-pill" data-cat="Draw Route">✏️ Draw Route (4)</button>
-        <button class="filter-pill" data-cat="Puck Action">🏒 Puck Action (4)</button>
         <button class="filter-pill" data-cat="Defensive">Defensive (5)</button>
         <button class="filter-pill" data-cat="Offensive">Offensive (4)</button>
         <button class="filter-pill" data-cat="Breakout">Breakout (4)</button>
@@ -832,13 +892,16 @@
         <button class="filter-pill" data-cat="Neutral Zone">Neutral Zone (3)</button>
         <button class="filter-pill" data-cat="Fix the Play">Fix the Play (3)</button>
         <button class="filter-pill" data-cat="Predict the Play">Predict the Play (2)</button>
+        <button class="filter-pill" data-cat="Draw Route">✏️ Draw Route (4)</button>
+        <button class="filter-pill" data-cat="Puck Action">🏒 Puck Action (4)</button>
       </div>
+
       <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <span class="pill pill-sky" id="simModuleBadge">Defensive</span>
           <span class="pill pill-gold" id="simLevelBadge">Level 1</span>
           <span class="pill pill-green" id="simModeBadge">Drag / Tap Position</span>
-          <span style="font-size:13px; color:var(--text-muted); font-weight:700;" id="simCounter">1 / 24</span>
+          <span style="font-size:13px; color:var(--text-muted); font-weight:700;" id="simCounter">1 / 32</span>
         </div>
         <select id="simScenarioSelect" style="background:var(--bg-card); color:#fff; border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:12px; font-weight:700; max-width:280px; min-height:44px;"></select>
       </div>
@@ -846,57 +909,45 @@
 
     <div class="grid-2">
       <div class="card">
+        <div id="simStatusBanner" style="padding:9px 12px; border-radius:10px; border:1px solid rgba(56,189,248,0.4); background:var(--sky-bg); color:#bae6fd; font-size:13px; font-weight:700; margin-bottom:10px;">
+          ▶ Watching play develop...
+        </div>
         <div class="rink-wrapper" id="simRinkWrapper">
           <svg id="simRinkSvg" class="rink-svg" viewBox="0 0 600 255"></svg>
         </div>
-
         <div class="rink-controls">
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="btn btn-primary btn-sm" id="simPlayPauseBtn">⏸ Pause</button>
-            <button class="btn btn-outline btn-sm" id="simReplayBtn">↺ Reset</button>
-            <button class="btn btn-outline btn-sm" id="simHouseToggleBtn">🏠 Slot Overlay: OFF</button>
-            <button class="btn btn-green btn-sm" id="simWatchRecBtn" style="display:none;">▶ Watch Recommended</button>
+            <button class="btn btn-outline btn-sm" id="simReplayBtn">↺ Replay</button>
           </div>
           <div class="speed-group" id="simSpeedGroup">
-            <button class="speed-btn" data-speed="0.25">0.25x</button>
-            <button class="speed-btn" data-speed="0.5">0.5x</button>
-            <button class="speed-btn active" data-speed="1">1.0x</button>
+            <button class="speed-btn" data-speed="0.25">0.25×</button>
+            <button class="speed-btn" data-speed="0.5">0.5×</button>
+            <button class="speed-btn active" data-speed="1">1×</button>
           </div>
         </div>
-
         <div class="legend-row">
-          <div class="legend-item"><span class="dot" style="background:#f59e0b; border:2px solid #fff;"></span> Jackson (#11)</div>
-          <div class="legend-item"><span class="dot" style="background:#2563eb; border:1px solid #fff;"></span> Teammate</div>
-          <div class="legend-item"><span class="dot" style="background:#dc2626; border:1px solid #fff;"></span> Opponent</div>
-          <div class="legend-item"><span class="dot" style="background:#16a34a;"></span> Optimal</div>
-          <div class="legend-item"><span class="dot" style="background:#d97706;"></span> Good Alt</div>
+          <span class="legend-item"><span class="dot" style="background:#f59e0b;"></span>Jackson (#11)</span>
+          <span class="legend-item"><span class="dot" style="background:#2563eb;"></span>Teammates</span>
+          <span class="legend-item"><span class="dot" style="background:#dc2626;"></span>Opponents</span>
+          <span class="legend-item"><span class="dot" style="background:#0f172a; border:1px solid #fff;"></span>Puck</span>
         </div>
       </div>
 
       <div class="card">
-        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-          <h2 class="card-title" id="simTitle" style="margin:0;">Scenario Title</h2>
+        <div class="card-title">
+          <span id="simTitle">Scenario Title</span>
           <button class="read-aloud-btn" id="simReadBtn" onclick="toggleReadAloud('sim')">🔊 Read Aloud</button>
         </div>
-        <p id="simPrompt" style="font-size:14px; color:#cbd5e1; margin:0 0 12px;"></p>
-
-        <div id="simStatusBanner" style="padding:10px 12px; border-radius:10px; background:var(--sky-bg); border:1px solid rgba(56,189,248,0.4); font-size:13px; font-weight:700; color:#bae6fd; margin-bottom:12px;">
-          ▶ Watching play develop...
-        </div>
-
-        <div id="simInteractionArea"></div>
-
-        <div style="margin-top:12px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <p id="simPrompt" style="font-size:14px; color:#cbd5e1; margin:0 0 10px;"></p>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
           <button class="btn btn-outline btn-sm" id="simHintBtn">💡 Get Hint (0/3)</button>
-          <span style="font-size:12px; color:var(--text-muted);" id="simTimerDisplay">Decision Time: 0.0s</span>
+          <span style="font-size:12px; color:var(--text-muted); font-weight:700;" id="simTimerDisplay">Decision Time: 0.0s</span>
         </div>
         <div id="simHintBox" class="hint-box" style="display:none;"></div>
+        <div id="simInteractionArea" style="margin-top:10px;"></div>
         <div id="simFeedbackBox" class="feedback-box" style="display:none;"></div>
-
-        <div style="margin-top:14px; display:flex; justify-content:space-between; gap:8px;">
-          <button class="btn btn-outline btn-sm" id="simPrevBtn">← Previous</button>
-          <button class="btn btn-primary btn-sm" id="simNextBtn">Next Scenario →</button>
-        </div>
+        <button class="btn btn-green" id="simWatchRecBtn" style="display:none; width:100%; margin-top:12px;">▶ Watch Recommended Play</button>
       </div>
     </div>
   </section>
@@ -914,13 +965,26 @@
         <button class="filter-pill active" data-shift="0">Shift 1: D-Zone → Breakout → O-Zone Cycle (6 Freezes)</button>
         <button class="filter-pill" data-shift="1">Shift 2: Forecheck → Turnover Backcheck → Slot (6 Freezes)</button>
       </div>
-      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-        <span style="font-size:13px; font-weight:800; color:var(--gold); min-width:75px;" id="shiftClock">0:00 / 0:45</span>
-        <div class="progress-track" style="flex:1; min-width:160px;">
-          <div id="shiftProgressBar" class="progress-fill" style="width:0%; background:linear-gradient(90deg,#f59e0b,#22c55e);"></div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-gold btn-sm" id="shiftStartBtn">▶ Start Shift</button>
+          <button class="btn btn-outline btn-sm" id="shiftResetBtn">↺ Reset</button>
         </div>
-        <button class="btn btn-gold btn-sm" id="shiftStartBtn">▶ Start Shift</button>
-        <button class="btn btn-outline btn-sm" id="shiftResetBtn">↺ Reset</button>
+        <span style="font-size:13px; font-weight:800; color:var(--sky);" id="shiftClock">0:00 / 0:45</span>
+      </div>
+      <div class="progress-track"><div id="shiftProgressBar" class="progress-fill" style="width:0%;"></div></div>
+    </div>
+      <div class="filter-row" id="shiftSelectorBtns">
+        <button class="filter-pill active" data-shift="0">Shift 1: D-Zone → Breakout → O-Zone Cycle (6 Freezes)</button>
+        <button class="filter-pill" data-shift="1">Shift 2: Forecheck → Turnover Backcheck → Slot (6 Freezes)</button>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span class="pill pill-sky" id="simModuleBadge">Defensive</span>
+          <span class="pill pill-gold" id="simLevelBadge">Level 1</span>
+          <span class="pill pill-green" id="simModeBadge">Drag / Tap Position</span>
+          <span style="font-size:13px; color:var(--text-muted); font-weight:700;" id="simCounter">1 / 32</span>
+        </div>
+        <select id="simScenarioSelect" style="background:var(--bg-card); color:#fff; border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:12px; font-weight:700; max-width:280px; min-height:44px;"></select>
       </div>
     </div>
 
@@ -985,6 +1049,7 @@
         </div>
       </div>
       <h2 style="margin:0 0 12px; font-size:18px;" id="quizQuestionText">Question loading...</h2>
+      <div id="quizRefSignalBox" class="ref-signal-box" style="display:none;"></div>
       <div id="quizOptionsList" class="options-list"></div>
       <div id="quizFeedbackBox" class="feedback-box" style="display:none;"></div>
       <div style="margin-top:14px; display:flex; justify-content:space-between; gap:8px;">
@@ -1063,111 +1128,119 @@
       </div>
       <div id="lessonBody"></div>
     </div>
+
+    <!-- V5.1 INTERACTIVE HOCKEY GEOMETRY PLAYGROUND -->
+    <div class="card" style="border-color: rgba(56,189,248,0.45);">
+      <div class="card-title">
+        <span>📐 Interactive Hockey Geometry Playground</span>
+        <span class="pill pill-sky" id="geoAngleBadge">Shooting Angle: 22°</span>
+      </div>
+      <p style="font-size:13px; color:var(--text-muted); margin:0 0 10px;">
+        Drag the <strong style="color:var(--gold);">Shooter (#11)</strong> and the <strong style="color:#38bdf8;">Goalie (G)</strong> on the ice to see how distance and position change your open shooting angle!
+      </p>
+      <div class="rink-wrapper" style="max-width:680px; margin:0 auto;">
+        <svg id="geoRinkSvg" class="rink-svg" viewBox="0 0 600 255"></svg>
+      </div>
+      <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-top:10px; font-size:12px; color:#cbd5e1;">
+        <span>Distance to Net: <strong id="geoDistVal" class="val-sky">-- ft</strong></span>
+        <span>•</span>
+        <span>Tip: <strong id="geoTipVal" class="val-green">Move into the slot for a wider angle!</strong></span>
+        <button class="btn btn-outline btn-sm" id="btnGeoReset" style="min-height:32px; padding:4px 10px;">↺ Reset Positions</button>
+      </div>
+    </div>
   </section>
 
   <!-- =====================================================================
-       7. 15-MODULE TRAINING HUB, 15 CONCEPTS & OFF-ICE PHYSICAL TRAINING
+       7. 15 TRAINING MODULES, CONCEPTS & OFF-ICE PHYSICAL TRAINING
        ===================================================================== -->
   <section id="view-modules" class="view-section">
     <div class="card">
       <div class="card-title">
-        <span>📚 All 15 Hockey Lab Training Modules</span>
+        <span>📚 15 Hockey Lab Training Modules</span>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-outline btn-sm" onclick="openSubTool('concepts')">🧠 15 Pro Concepts Flashcards</button>
-          <button class="btn btn-outline btn-sm" onclick="openSubTool('physical')">🏃 Off-Ice Physical Circuit</button>
+          <button class="btn btn-gold btn-sm" onclick="openSubTool('concepts')">🧠 15 Concepts Flashcards</button>
+          <button class="btn btn-green btn-sm" onclick="openSubTool('physical')">🏃 Off-Ice Physical Circuit</button>
         </div>
       </div>
       <div id="modulesGrid" class="grid-3"></div>
     </div>
-    <div id="subToolPanel" class="card" style="display:none; border-color:var(--sky);"></div>
+    <div id="subToolPanel" class="card" style="display:none;"></div>
   </section>
 
   <!-- =====================================================================
-       8. PARENT DASHBOARD & ANALYTICS
+       8. PARENT DASHBOARD, ANALYTICS, COACH'S SYSTEM & BACKUP/RESTORE
        ===================================================================== -->
   <section id="view-parent" class="view-section">
     <div class="card">
       <div class="card-title">
-        <span>📊 Parent Dashboard &amp; Learning Analytics</span>
+        <span>📊 Parent Analytics Dashboard</span>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-gold btn-sm" id="btnParentLaunchPlan">▶ Launch 12-Min Session</button>
-          <button class="btn btn-outline btn-sm" id="btnLoadDemoData">Load Demo Progress Data</button>
-          <button class="btn btn-red btn-sm" id="btnResetProgress">Reset All Progress</button>
+          <span class="pill pill-gold" id="pdBadgeSummary">0 / 12 Badges Unlocked</span>
+          <button class="btn btn-gold btn-sm" id="btnParentLaunchPlan">▶ Launch Daily Plan</button>
+          <button class="btn btn-outline btn-sm" id="btnLoadDemoData">✨ Load Demo Data</button>
+          <button class="btn btn-red btn-sm" id="btnResetProgress">↺ Reset All</button>
         </div>
       </div>
-
-      <div class="grid-4" style="margin-bottom:16px;">
-        <div class="metric-box"><div class="metric-val val-green" id="pdKnowAcc">0%</div><div class="metric-lbl">Knowledge Accuracy</div></div>
-        <div class="metric-box"><div class="metric-val val-sky" id="pdPosAcc">0%</div><div class="metric-lbl">Positioning Accuracy</div></div>
-        <div class="metric-box"><div class="metric-val val-gold" id="pdFirstTry">0%</div><div class="metric-lbl">First-Attempt Success</div></div>
+      <div class="grid-4" style="margin-top:10px;">
+        <div class="metric-box"><div class="metric-val val-sky" id="pdKnowAcc">0%</div><div class="metric-lbl">Knowledge Accuracy</div></div>
+        <div class="metric-box"><div class="metric-val val-green" id="pdPosAcc">0%</div><div class="metric-lbl">Positioning Accuracy</div></div>
+        <div class="metric-box"><div class="metric-val val-gold" id="pdFirstTry">0%</div><div class="metric-lbl">First-Attempt Rate</div></div>
         <div class="metric-box"><div class="metric-val" id="pdAvgTime" style="color:#c084fc;">0.0s</div><div class="metric-lbl">Avg Decision Time</div></div>
       </div>
+      <div style="margin-top:10px; font-size:12px; color:var(--text-muted); text-align:center;">
+        Average Hint Usage: <strong id="pdAvgHints" style="color:var(--gold);">0.0 / drill</strong>
+      </div>
+    </div>
 
-      <div class="grid-2 grid-2-equal">
-        <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:14px;">
-          <h3 style="margin:0 0 12px; font-size:15px;">Position-Specific Mastery</h3>
-          <div id="pdPositionBars" style="display:flex; flex-direction:column; gap:10px;"></div>
-          <div style="margin-top:14px; font-size:13px; color:var(--text-muted);">
-            Hint Usage Rate: <strong id="pdAvgHints" style="color:var(--gold);">0.0 / drill</strong>
+    <div class="grid-2 grid-2-equal">
+      <div class="card">
+        <div class="card-title"><span>📈 Accuracy Trend</span></div>
+        <svg id="pdTrendChart" viewBox="0 0 350 150" style="width:100%; height:auto; background:#0b1526; border-radius:10px; border:1px solid var(--border);"></svg>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>🧭 Position-Specific Mastery</span></div>
+        <div id="pdPositionBars" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+    </div>
+
+    <div class="grid-2 grid-2-equal">
+      <div class="card">
+        <div class="card-title"><span>⚠️ Frequently Repeated Mistakes</span></div>
+        <div id="pdMistakesList" style="font-size:13px; color:#cbd5e1;">No repeated mistakes yet — keep training!</div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>📋 Coach's Team System Settings</span></div>
+        <div style="margin-bottom:12px;">
+          <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">Forecheck System:</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;" id="sysForecheckBtns">
+            <button class="btn btn-primary btn-sm" data-fc="2-1-2">2-1-2 Aggressive</button>
+            <button class="btn btn-outline btn-sm" data-fc="1-2-2">1-2-2 Trap</button>
           </div>
         </div>
-        <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:14px;">
-          <h3 style="margin:0 0 10px; font-size:15px;">Accuracy Improvement Over Time</h3>
-          <svg id="pdTrendChart" viewBox="0 0 360 150" style="width:100%; height:auto; display:block;"></svg>
-        </div>
-      </div>
-
-      <div style="margin-top:16px; background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:14px;">
-        <h3 style="margin:0 0 8px; font-size:15px;">Frequently Repeated Mistakes &amp; Spaced-Repetition Queue</h3>
-        <div id="pdMistakesList" style="font-size:13px; color:var(--text-muted);"></div>
-      </div>
-
-      <!-- V5.0 COACH'S SYSTEM SETTINGS -->
-      <div style="margin-top:16px; background:var(--bg-card); border:1px solid rgba(56,189,248,0.45); border-radius:12px; padding:14px;">
-        <h3 style="margin:0 0 6px; font-size:15px; color:var(--sky);">📋 Coach's Team System Settings</h3>
-        <p style="font-size:12px; color:var(--text-muted); margin:0 0 12px;">
-          Match Jackson's real team systems! Forecheck and Defensive scenarios in the Simulator automatically adapt target zones and coaching tips.
-        </p>
-        <div class="grid-2 grid-2-equal">
-          <div>
-            <div style="font-size:12px; font-weight:800; margin-bottom:6px;">Forecheck System</div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;" id="sysForecheckBtns">
-              <button class="btn btn-primary btn-sm" data-fc="2-1-2">2-1-2 (Aggressive F1/F2)</button>
-              <button class="btn btn-outline btn-sm" data-fc="1-2-2">1-2-2 (Trap / Neutral Zone)</button>
-            </div>
-          </div>
-          <div>
-            <div style="font-size:12px; font-weight:800; margin-bottom:6px;">Defensive Zone Coverage</div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;" id="sysDefenseBtns">
-              <button class="btn btn-primary btn-sm" data-def="box1">Box + 1 (Protect the House)</button>
-              <button class="btn btn-outline btn-sm" data-def="swarm">Zone / Swarm Support</button>
-            </div>
+        <div>
+          <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">Defensive Zone Coverage:</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;" id="sysDefenseBtns">
+            <button class="btn btn-primary btn-sm" data-def="box1">Box + 1 (Protect House)</button>
+            <button class="btn btn-outline btn-sm" data-def="swarm">Zone / Swarm</button>
           </div>
         </div>
       </div>
+    </div>
 
-      <!-- V5.0 DATA BACKUP & TRANSFER -->
-      <div style="margin-top:16px; background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:14px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-          <h3 style="margin:0; font-size:15px;">💾 Data Backup &amp; Transfer</h3>
-          <span class="pill pill-gold" id="pdBadgeSummary">0 / 12 Badges Unlocked</span>
-        </div>
-        <p style="font-size:12px; color:var(--text-muted); margin:0 0 10px;">
-          Protect Jackson's XP, badges, and analytics on older iPads by downloading a backup file or copying his backup code to Notes.
-        </p>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-          <button class="btn btn-primary btn-sm" id="btnDownloadBackup">⬇ Download Backup (.json)</button>
-          <button class="btn btn-outline btn-sm" id="btnCopyBackup">📋 Copy Backup Code</button>
-          <label class="btn btn-outline btn-sm" style="cursor:pointer;">
-            📂 Load .json File
-            <input type="file" id="backupFileInput" accept=".json,application/json" style="display:none;" />
-          </label>
-        </div>
-        <textarea id="backupPasteBox" class="backup-textarea" placeholder="Paste backup code here to restore Jackson's progress..."></textarea>
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; flex-wrap:wrap;">
-          <button class="btn btn-green btn-sm" id="btnRestoreBackup">✓ Restore Progress</button>
-          <span id="backupStatusMsg" style="font-size:12px; font-weight:700; color:var(--sky);"></span>
-        </div>
+    <div class="card">
+      <div class="card-title"><span>💾 Progress Backup &amp; Restore</span></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <button class="btn btn-primary btn-sm" id="btnDownloadBackup">⬇ Download Backup (.json)</button>
+        <button class="btn btn-outline btn-sm" id="btnCopyBackup">📋 Copy Backup Code</button>
+        <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+          📂 Load .json File
+          <input type="file" id="backupFileInput" accept=".json,application/json" style="display:none;" />
+        </label>
+      </div>
+      <textarea id="backupPasteBox" class="backup-textarea" placeholder="Backup code appears here, or paste a saved backup JSON to restore..."></textarea>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; flex-wrap:wrap;">
+        <button class="btn btn-green btn-sm" id="btnRestoreBackup">✓ Restore Progress</button>
+        <span id="backupStatusMsg" style="font-size:12px; color:var(--text-muted);"></span>
       </div>
     </div>
   </section>
@@ -1200,6 +1273,8 @@ const DEFAULT_PROGRESS = {
   rulesCorrect: 0,
   completedLessons: [],
   posDrillsCompleted: [],
+  practiceDays: [],
+  soundEnabled: true,
   coachSystems: { forecheck: "2-1-2", defense: "box1" },
   moduleMastery: {
     "Hockey Academy": 15, "Position Lab": 15, "Defensive Lab": 10,
@@ -1242,13 +1317,59 @@ function showToast(msg) {
   window._toastTimer = setTimeout(function() { t.classList.remove("show"); }, 2500);
 }
 
+// V5.1 Synthesized Web Audio Sound Effects (No External Audio Files)
+let _audioCtx = null;
+function playSFX(type) {
+  if (!progress.soundEnabled) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!_audioCtx) _audioCtx = new AudioCtx();
+    if (_audioCtx.state === "suspended") _audioCtx.resume();
+    const now = _audioCtx.currentTime;
+
+    function tone(freq, start, dur, vol, wave) {
+      const osc = _audioCtx.createOscillator();
+      const gain = _audioCtx.createGain();
+      osc.type = wave || "sine";
+      osc.frequency.setValueAtTime(freq, now + start);
+      gain.gain.setValueAtTime(vol || 0.12, now + start);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+      osc.connect(gain);
+      gain.connect(_audioCtx.destination);
+      osc.start(now + start);
+      osc.stop(now + start + dur);
+    }
+
+    if (type === "correct") {
+      tone(523.25, 0, 0.12, 0.12, "triangle");
+      tone(659.25, 0.08, 0.18, 0.12, "triangle");
+    } else if (type === "wrong") {
+      tone(190, 0, 0.18, 0.10, "sawtooth");
+      tone(155, 0.10, 0.22, 0.08, "sawtooth");
+    } else if (type === "badge") {
+      tone(523.25, 0, 0.12, 0.14, "triangle");
+      tone(659.25, 0.10, 0.12, 0.14, "triangle");
+      tone(783.99, 0.20, 0.14, 0.14, "triangle");
+      tone(1046.5, 0.30, 0.32, 0.14, "triangle");
+    }
+  } catch (e) {}
+}
+
+function markTodayPracticed() {
+  const d = new Date();
+  const key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  if (!Array.isArray(progress.practiceDays)) progress.practiceDays = [];
+  if (progress.practiceDays.indexOf(key) === -1) progress.practiceDays.push(key);
+}
+
 function getRankInfo(xp) {
   const ranks = [
-    { level: 1, name: "Rookie", min: 0, next: 250, desc: "Understand hockey fundamentals, rink markings, and smart positioning." },
-    { level: 2, name: "Play Reader", min: 250, next: 600, desc: "Recognize positions, coverage zones, and player responsibilities." },
-    { level: 3, name: "Playmaker", min: 600, next: 1000, desc: "Master passing lanes, open ice triangles, and puck support." },
-    { level: 4, name: "Strategist", min: 1000, next: 1500, desc: "Anticipate developing plays and understand team systems." },
-    { level: 5, name: "Hockey IQ Elite", min: 1500, next: 3000, desc: "Make rapid, smart decisions in unfamiliar, changing game situations." }
+    { level: 1, name: "Rookie", min: 0, next: 250, desc: "Understand hockey fundamentals and terminology." },
+    { level: 2, name: "Play Reader", min: 250, next: 550, desc: "Recognize positions and player responsibilities." },
+    { level: 3, name: "Playmaker", min: 550, next: 950, desc: "Understand passing lanes, open ice and puck support." },
+    { level: 4, name: "Strategist", min: 950, next: 1500, desc: "Anticipate plays and understand team systems." },
+    { level: 5, name: "Hockey IQ Elite", min: 1500, next: 1500, desc: "Make smart decisions in unfamiliar, fast-changing situations." }
   ];
   let cur = ranks[0];
   for (let i = 0; i < ranks.length; i++) {
@@ -1293,6 +1414,7 @@ function checkAndUnlockBadges() {
   BADGES_DEF.forEach(function(b) {
     if (checks[b.id] && progress.unlockedBadges.indexOf(b.id) === -1) {
       progress.unlockedBadges.push(b.id);
+      playSFX("badge");
       showToast("🏅 Badge Unlocked: " + b.icon + " " + b.name + "!");
     }
   });
@@ -1396,6 +1518,8 @@ function recordAttempt(opts) {
     progress.historyTrend.push(acc);
     if (progress.historyTrend.length > 8) progress.historyTrend.shift();
   }
+  playSFX(opts.isCorrect ? "correct" : "wrong");
+  markTodayPracticed();
   checkAndUnlockBadges();
   saveProgress();
 }
@@ -2704,9 +2828,36 @@ function renderQuizQuestion() {
   document.getElementById("quizQuestionText").textContent = q.q;
   document.getElementById("quizFeedbackBox").style.display = "none";
 
+  // V5.1 Referee Signal SVG Visuals for Rules Questions
+  const refBox = document.getElementById("quizRefSignalBox");
+  const refSvg = getRefSignalSVG(q.id);
+  if (refSvg) {
+    refBox.style.display = "flex";
+    refBox.innerHTML = refSvg;
+  } else {
+    refBox.style.display = "none";
+    refBox.innerHTML = "";
+  }
+
   document.getElementById("quizOptionsList").innerHTML = q.opts.map(function(o, i) {
     return `<button class="option-btn" onclick="answerQuizQ(${i})"><span>${o}</span></button>`;
   }).join("");
+}
+
+function getRefSignalSVG(qId) {
+  const headAndBody = `<circle cx="40" cy="18" r="8" fill="#fde68a"/><rect x="31" y="28" width="18" height="26" rx="4" fill="#e2e8f0" stroke="#0f172a" stroke-width="2"/><line x1="36" y1="28" x2="36" y2="54" stroke="#0f172a" stroke-width="2"/><line x1="40" y1="28" x2="40" y2="54" stroke="#0f172a" stroke-width="2"/><line x1="44" y1="28" x2="44" y2="54" stroke="#0f172a" stroke-width="2"/><line x1="35" y1="54" x2="33" y2="74" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/><line x1="45" y1="54" x2="47" y2="74" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>`;
+  const signals = {
+    q15: { label: "Signal: Delayed Penalty", desc: "One arm raised straight up", arms: `<line x1="31" y1="32" x2="19" y2="46" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/><line x1="49" y1="30" x2="54" y2="6" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round"/>` },
+    q16: { label: "Signal: Timeout", desc: "Hands form a 'T' shape", arms: `<line x1="31" y1="32" x2="40" y2="28" stroke="#e2e8f0" stroke-width="3.5"/><line x1="49" y1="32" x2="40" y2="28" stroke="#e2e8f0" stroke-width="3.5"/><line x1="28" y1="12" x2="52" y2="12" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/><line x1="40" y1="12" x2="40" y2="27" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>` },
+    q17: { label: "Signal: Tripping", desc: "Slap side of leg with open hand", arms: `<line x1="31" y1="32" x2="21" y2="44" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/><line x1="49" y1="32" x2="52" y2="60" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round"/><circle cx="51" cy="62" r="4" fill="#ef4444"/>` },
+    q18: { label: "Signal: Hooking", desc: "Tugging motion in front of stomach", arms: `<line x1="31" y1="32" x2="36" y2="44" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/><line x1="49" y1="32" x2="44" y2="44" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/><path d="M 28 48 L 52 48" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="3,2"/>` },
+    q13: { label: "Signal: Icing", desc: "Arms crossed high, then point to end zone", arms: `<line x1="32" y1="30" x2="48" y2="10" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/><line x1="48" y1="30" x2="32" y2="10" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>` },
+    q11: { label: "Signal: Offside", desc: "Linesperson blows whistle & points along blue line", arms: `<line x1="31" y1="32" x2="10" y2="32" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round"/><line x1="49" y1="32" x2="59" y2="46" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>` }
+  };
+  const s = signals[qId];
+  if (!s) return null;
+  return `<svg viewBox="0 0 80 82" width="68" height="70" style="background:#132238; border:1px solid #2a4060; border-radius:10px; flex-shrink:0;">${headAndBody}${s.arms}</svg>
+          <div><div style="font-size:13px; font-weight:800; color:var(--gold);">🦓 ${s.label}</div><div style="font-size:12px; color:#cbd5e1; margin-top:2px;">Visual cue: ${s.desc}</div></div>`;
 }
 
 function answerQuizQ(idx) {
@@ -3011,7 +3162,7 @@ const ALL_15_MODULES = [
   { name:"Neutral Zone Lab", desc:"Transitioning between offence & defence", action:function(){ switchView("simulator"); } },
   { name:"Passing Lab", desc:"Passing lanes, geometry & puck support", action:function(){ switchView("quiz"); } },
   { name:"Shooting Lab", desc:"Shot selection, rebounds & shooting angles", action:function(){ switchView("quiz"); } },
-  { name:"Hockey IQ Simulator", desc:"24 animated plays & decisions", action:function(){ switchView("simulator"); } },
+  { name:"Hockey IQ Simulator", desc:"32 animated plays, routes & puck actions", action:function(){ switchView("simulator"); } },
   { name:"Fix the Play", desc:"Identifying & correcting positioning mistakes", action:function(){ switchView("simulator"); } },
   { name:"Predict the Play", desc:"Anticipating where the puck & players move", action:function(){ switchView("simulator"); } },
   { name:"Rules Challenge", desc:"15 Ontario U11 rules & safety questions", action:function(){ switchView("quiz"); } },
@@ -3131,6 +3282,30 @@ function updateGlobalUI() {
     </div>`;
   }).join("");
 
+  // V5.1 7-Day Practice Streak Calendar & SFX Button
+  const sfxBtn = document.getElementById("btnSoundToggle");
+  if (sfxBtn) sfxBtn.textContent = progress.soundEnabled ? "🔊 SFX" : "🔇 Muted";
+  const calEl = document.getElementById("streakCalendar");
+  if (calEl) {
+    const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const pDays = Array.isArray(progress.practiceDays) ? progress.practiceDays : [];
+    let activeCount = 0;
+    let html = "";
+    for (let i = 6; i >= 0; i--) {
+      const dt = new Date();
+      dt.setDate(dt.getDate() - i);
+      const key = dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+      const done = pDays.indexOf(key) !== -1;
+      if (done) activeCount++;
+      html += `<div class="streak-day ${done ? 'active' : ''} ${i === 0 ? 'today' : ''}">
+        <div>${dayNames[dt.getDay()]}</div>
+        <div style="font-size:15px; margin-top:2px;">${done ? '🔥' : '·'}</div>
+      </div>`;
+    }
+    calEl.innerHTML = html;
+    document.getElementById("streakDaysPill").textContent = activeCount + " / 7 Days Active";
+  }
+
   // Coach's System Banner & Toggle Buttons
   const fcTxt = progress.coachSystems.forecheck === "1-2-2" ? "1-2-2 Trap" : "2-1-2 Forecheck";
   const defTxt = progress.coachSystems.defense === "swarm" ? "Zone / Swarm" : "Box + 1 Defense";
@@ -3229,10 +3404,69 @@ function switchView(viewId) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+// =============================================================================
+// V5.1 INTERACTIVE HOCKEY GEOMETRY PLAYGROUND
+// =============================================================================
+let geoState = { shooter: { x: 430, y: 127 }, goalie: { x: 525, y: 127 }, dragTarget: null };
+
+function initGeometryPlayground() {
+  const svg = document.getElementById("geoRinkSvg");
+  if (!svg) return;
+  setupRinkPointerEvents(svg, 600, 255, function(type, pt) {
+    if (type === "down") {
+      if (Math.hypot(pt.x - geoState.goalie.x, pt.y - geoState.goalie.y) < 26) geoState.dragTarget = "goalie";
+      else geoState.dragTarget = "shooter";
+    }
+    if (geoState.dragTarget === "goalie") {
+      geoState.goalie.x = Math.max(465, Math.min(542, pt.x));
+      geoState.goalie.y = Math.max(92, Math.min(163, pt.y));
+    } else if (geoState.dragTarget === "shooter") {
+      geoState.shooter.x = Math.max(320, Math.min(540, pt.x));
+      geoState.shooter.y = Math.max(24, Math.min(231, pt.y));
+    }
+    renderGeometryPlayground();
+  });
+  document.getElementById("btnGeoReset").addEventListener("click", function() {
+    geoState.shooter = { x: 430, y: 127 };
+    geoState.goalie = { x: 525, y: 127 };
+    renderGeometryPlayground();
+  });
+  renderGeometryPlayground();
+}
+
+function renderGeometryPlayground() {
+  const svg = document.getElementById("geoRinkSvg");
+  if (!svg) return;
+  const s = geoState.shooter, g = geoState.goalie;
+  const topPost = { x: 546, y: 115 }, botPost = { x: 546, y: 140 };
+  const a1 = Math.atan2(topPost.y - s.y, topPost.x - s.x);
+  const a2 = Math.atan2(botPost.y - s.y, botPost.x - s.x);
+  let deg = Math.abs((a2 - a1) * 180 / Math.PI);
+  if (deg > 180) deg = 360 - deg;
+  const distFt = Math.round(Math.hypot(546 - s.x, 127.5 - s.y) / 3);
+
+  document.getElementById("geoAngleBadge").textContent = "Shooting Angle: " + deg.toFixed(1) + "°";
+  document.getElementById("geoDistVal").textContent = distFt + " ft";
+  document.getElementById("geoTipVal").textContent = deg >= 18 ? "Prime scoring angle inside the slot!" : (deg >= 10 ? "Decent angle — look for a pass or rebound!" : "Narrow angle — look for an open teammate in the slot!");
+
+  let html = getRinkBaseSVG(true);
+  html += `<polygon points="${s.x},${s.y} ${topPost.x},${topPost.y} ${botPost.x},${botPost.y}" fill="#16a34a" fill-opacity="0.28" stroke="#16a34a" stroke-width="2"/>`;
+  html += `<circle cx="${g.x}" cy="${g.y}" r="11" fill="#0ea5e9" stroke="#ffffff" stroke-width="2" style="cursor:pointer;"/>
+           <text x="${g.x}" y="${g.y + 3.5}" text-anchor="middle" font-size="9" font-weight="900" fill="#0b1526" style="pointer-events:none;">G</text>`;
+  html += renderPlayerNode({ id: "J", label: "#11", team: "home", x: s.x, y: s.y }, true);
+  svg.innerHTML = html;
+}
+
 document.addEventListener("DOMContentLoaded", function() {
   if (!("speechSynthesis" in window)) {
     document.querySelectorAll(".read-aloud-btn").forEach(function(b) { b.style.display = "none"; });
   }
+
+  document.getElementById("btnSoundToggle").addEventListener("click", function() {
+    progress.soundEnabled = !progress.soundEnabled;
+    if (progress.soundEnabled) playSFX("correct");
+    saveProgress();
+  });
 
   document.querySelectorAll("#mainNav .nav-btn").forEach(function(btn) {
     btn.addEventListener("click", function() { switchView(btn.dataset.view); });
@@ -3365,6 +3599,7 @@ document.addEventListener("DOMContentLoaded", function() {
   initQuizBank();
   initPositionLab();
   initLessons();
+  initGeometryPlayground();
   updateGlobalUI();
 });
 </script>
